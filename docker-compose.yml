@@ -1,6 +1,7 @@
-# FAQ Builder: Flask web service + MongoDB
+# FAQ Builder: Flask web service + MongoDB + a free local AI model (Ollama)
 # Start with:  docker compose up --build
 # Then open:   http://localhost:5001
+# First run downloads the AI model (~2 GB) once; later runs reuse it.
 
 services:
   db:
@@ -13,20 +14,46 @@ services:
       timeout: 5s
       retries: 10
 
+  ollama:
+    image: ollama/ollama:latest      # runs open-source models locally, no API key
+    volumes:
+      - ollama_data:/root/.ollama    # downloaded models are kept between runs
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot helper: downloads the model, then exits. Skips the download if it's already there.
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      - OLLAMA_HOST=ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-llama3.2:3b}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
   web:
     build: ./web
     ports:
       - "5001:5000"                  # host 5001 -> Flask 5000 (5000 is often taken on macOS)
     environment:
       - MONGO_URL=mongodb://db:27017/faqbuilder
-      # Values below come from a local .env file (never committed). See .env.example.
+      - OLLAMA_URL=http://ollama:11434
+      # Values below can be overridden in a local .env file (never committed). See .env.example.
       - AI_PROVIDER=${AI_PROVIDER:-auto}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2:3b}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - CLAUDE_MODEL=${CLAUDE_MODEL:-claude-haiku-5-5}
       - FLASK_DEBUG=${FLASK_DEBUG:-1}
     depends_on:
       db:
         condition: service_healthy   # wait until Mongo actually answers, not just "started"
+      ollama:
+        condition: service_started   # if the model isn't ready yet, answers fall back to keyword matching
 
 volumes:
   mongo_data:
+  ollama_data:

@@ -94,6 +94,7 @@ function highlighted(text, terms) {
 /* ---------------- shared answer pieces ---------------- */
 const PROVIDER_LABELS = {
   claude: ["Answered by Claude", "badge badge-claude"],
+  ollama: ["Answered by local model", "badge badge-claude"],
   extractive: ["Quoted by keyword match", "badge"],
   manual: ["Written by you", "badge"],
   edited: ["Edited by you", "badge"],
@@ -213,7 +214,7 @@ async function handleAsk(event) {
   $("#answer-slot").replaceChildren(
     el("div", { class: "answer-card loading" },
       el("p", { class: "answer-q", text: question }),
-      el("p", { class: "loading-text", text: "Reading the document and drafting an answer…" }),
+      el("p", { class: "loading-text", text: "Reading the document and drafting an answer… A local model can take up to a minute." }),
       el("div", { class: "bar", role: "progressbar", "aria-label": "Waiting for the answer" })));
 
   try {
@@ -495,17 +496,13 @@ async function loadHealth() {
   const box = $("#provider-status");
   try {
     const h = await api("GET", "/api/health");
-    const ai = h.provider.name === "claude";
-    const dbOk = h.database === "ok";
-    box.replaceChildren(
-      el("span", { class: "dot " + (ai ? "on" : "") }),
-      "Answers by ",
-      el("strong", { text: ai ? `Claude (${h.provider.model})` : "keyword matching" }),
-      ai ? null : el("br"),
-      ai ? null : "Add an Anthropic API key in .env to enable Claude.",
-      dbOk ? null : el("br"),
-      dbOk ? null : el("span", { class: "dot off" }),
-      dbOk ? null : "Database unreachable");
+    const p = h.provider;
+    const parts = [el("span", { class: "dot" + (p.name === "extractive" ? "" : " on") }), "Answers by "];
+    if (p.name === "claude") parts.push(el("strong", { text: `Claude (${p.model})` }));
+    else if (p.name === "ollama") parts.push(el("strong", { text: `${p.model}` }), ", running locally for free");
+    else parts.push(el("strong", { text: "keyword matching" }), el("br"), "No AI model is configured.");
+    if (h.database !== "ok") parts.push(el("br"), el("span", { class: "dot off" }), "Database unreachable");
+    box.replaceChildren(...parts);
   } catch (err) {
     box.replaceChildren(el("span", { class: "dot off" }), "Server unreachable");
   }
