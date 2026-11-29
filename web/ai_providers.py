@@ -1,5 +1,5 @@
 """
-AI provider shim (see Ch. 4: portability layers).
+AI provider shim
 
 Providers: ollama (free, local), claude (paid API), extractive (no AI at all).
 
@@ -138,7 +138,7 @@ def interpret_reply(text, model):
     return {"answer": text, "found": True, "model": model}
 
 
-# Table-driven provider selection (Ch. 12): name -> factory(config)
+# Table-driven provider selection: name -> factory(config)
 PROVIDERS = {
     "claude": lambda cfg: ClaudeProvider(cfg.ANTHROPIC_API_KEY, cfg.CLAUDE_MODEL),
     "ollama": lambda cfg: OllamaProvider(cfg.OLLAMA_URL, cfg.OLLAMA_MODEL),

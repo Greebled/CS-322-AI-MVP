@@ -1,8 +1,8 @@
 # FAQ Builder
 
-**Bitbucket:** `https://bitbucket.org/<your-username>/<your-repo>`
+**Github:** `https://github.com/Greebled/CS-322-AI-MVP.git`
 **Video demo (Canvas):** `<paste Canvas link here>`
-**Author:** `<your name>`
+**Author:** `Jasper Riggs`
 
 Paste a product document, ask questions in plain English, and get answers grounded in that document. The source passages are highlighted, and every answer is saved as an editable FAQ entry in MongoDB.
 
@@ -125,7 +125,6 @@ web/
 
 ## What is cool about this project?
 
-> ✏️ *Rewrite this in your own words. These are starting points.*
 
 - **Answers show their evidence.** Each answer expands to the exact document passages it came from, with the question's keywords highlighted. You can check the AI instead of trusting it.
 - **It saves money and stays consistent.** Repeated questions (even with different capitalization or punctuation) return the saved answer instantly instead of calling the AI again.
@@ -135,7 +134,6 @@ web/
 
 ## What AI tool(s) did I use, and for what?
 
-> ✏️ *Fill in honestly. Your instructor asked for exact prompts.*
 
 **1. Llama 3.2 3B (Meta, open-source), served by Ollama, as part of the running app (model inference).**
 - Runs locally in the `ollama` Docker container. It's free, and no data leaves the machine.
@@ -162,7 +160,6 @@ web/
 
 ## What did I learn?
 
-> ✏️ *Write this yourself; it should reflect your experience. Some topics you might speak to:*
 > - How separating pure logic (`faq_logic.py`) from Flask and Mongo made the AI feature testable without a network (Ch. 11)
 > - Using a shim/adapter so the app doesn't care which AI service answers. Adding Ollama took one new class and one table entry, with no route changes (Ch. 4, 12)
 > - Tradeoffs between a local open-source model (free, private, slower) and a hosted API (fast, paid)
@@ -172,7 +169,6 @@ web/
 
 ## Main technical challenges and how I solved them
 
-> ✏️ *Describe what actually happened to you. Examples of challenges this design addresses:*
 > - **Long documents vs. what to send the AI:** split documents into sections and send only the most relevant ones.
 > - **A slow local model:** longer timeouts, a loading message that sets expectations, and caching repeated questions so the model only runs once per question.
 > - **The AI making things up:** a strict prompt plus a `NOT_IN_DOC` sentinel, and showing sources so users can verify.
