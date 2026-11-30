@@ -1,8 +1,8 @@
 # FAQ Builder
 
 **Github:** `https://github.com/Greebled/CS-322-AI-MVP.git`
-**Video demo (Canvas):** `<paste Canvas link here>`
-**Author:** `Jasper Riggs`
+**Video demo:** https://uoregon.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=b04dcc7b-dedb-4c1c-8c76-b512003c1184
+**Author:** Jasper Riggs
 
 Paste a product document, ask questions in plain English, and get answers grounded in that document. The source passages are highlighted, and every answer is saved as an editable FAQ entry in MongoDB.
 
@@ -125,7 +125,6 @@ web/
 
 ## What is cool about this project?
 
-
 - **Answers show their evidence.** Each answer expands to the exact document passages it came from, with the question's keywords highlighted. You can check the AI instead of trusting it.
 - **It saves money and stays consistent.** Repeated questions (even with different capitalization or punctuation) return the saved answer instantly instead of calling the AI again.
 - **It's free and private.** The AI model runs on your own machine inside Docker, so documents never leave your computer and there's no API bill.
@@ -139,7 +138,6 @@ web/
 - Runs locally in the `ollama` Docker container. It's free, and no data leaves the machine.
 - Endpoint: `POST http://ollama:11434/api/chat` with `"stream": false` and `"temperature": 0.2`
 - Model: set by `OLLAMA_MODEL` (default `llama3.2:3b`)
-- Optional alternative: Anthropic Claude via `POST https://api.anthropic.com/v1/messages` (`AI_PROVIDER=claude`). It sends the same prompts.
 - System prompt (from `web/faq_logic.py`):
   > You answer customer questions about a product using only the documentation passages provided. Reply in 1 to 4 plain sentences with no markdown, no headings, and no preamble. Do not invent details that are not in the passages. If the passages do not contain the answer, reply with exactly: NOT_IN_DOC
 - User message format:
@@ -153,25 +151,35 @@ web/
   Question: <user's question>
   ```
 
-**2. `<AI assistant you used while building>` for code generation and design.**
-- `<What you asked it to do, e.g. generate the initial Flask + Docker Compose scaffold, the REST design, tests, and UI>`
-- Prompt(s): `<paste the prompt(s) you used>`
-- `<What you changed, debugged, or decided yourself afterwards>`
+**2. Claude for code generation and design.**
+- I gave claude the parameters of the project, and attached several examples of past code I'd written for this class, as well as some examples from the textbook. This was so that it would organize the project similarly to the previous ones, and be more familier to me and therefore easier to debug. I originally had the project use claude as the ai model running in the app as well, since I forgot I'd have to pay extra for that. After I realized that I had it rewrite the project to use llama. I got an error the first time I built because my computer is very slow and low on storage. Claude helped me diagnose the issue. I also asked claude to write an example document I could put in the app to test it.
+- Prompts: 
+  - `Build an MVP web app for an AI FAQ assistant builder where you input a product doc, query via natural language, and the app stores Q/A pair The stack must include: Docker: App runs via Docker (single docker-compose.yml or multi-container setup). Flask: Backend API server using Flask. Javascript + AJAX: Frontend uses vanilla JS (or minimal framework) to call API endpoints asynchronously. MongoDB: Persist application data (users, items, logs, results, etc.). REST: Design a clear REST API for the app (CRUD operations at minimum). UX: Deliver a simple, usable UI -- think flow, clarity, feedback, loading states, validation. make sure the ai won't answer questions about the doc it doesn't have the answer to with info not in the doc. base your implementation off of the code examples I've attached.`
+  - `which free ai models would you recommend using in the app instead of claude?`
+  - `update this implementation to use llama instead of claude`
+  - `when I build I see this in the console, can you explain what the exact issue is? (I attached a very lengthy console output to this prompt that I decided not to attach here to save on length)`
+  - `I'm attempting to run the tests, and the console is getting stuck at this point and not finishing. why is that? (again, attached a long console output to this prompt.)`
+  - `create an example document I can upload to the app to test it`
+  - `create a readme with the following: Project title and one-sentence summary. Tech stack (explicit: Docker, Flask version, MongoDB version, JS libs). How to run locally (exact commands; e.g., docker-compose up --build, ports used). How to run tests. create these sections for me to fill out later: What is cool about your project? What AI tool(s) did you use, and for what specific tasks? What did you learn? What were the main technical challenges? How did you solve them?`
 
 ## What did I learn?
 
-> - How separating pure logic (`faq_logic.py`) from Flask and Mongo made the AI feature testable without a network (Ch. 11)
-> - Using a shim/adapter so the app doesn't care which AI service answers. Adding Ollama took one new class and one table entry, with no route changes (Ch. 4, 12)
-> - Tradeoffs between a local open-source model (free, private, slower) and a hosted API (fast, paid)
-> - Modeling "ask a question" as creating a REST resource, and choosing 201 vs 200 (Ch. 14)
-> - Why validation must happen on the server even when JavaScript validates first (Ch. 17)
-> - Keeping the API key out of git with `.env` + `.env.example` (Ch. 6)
+**A shim layer makes it easy to swap parts.** The app talks to the AI through one small interface: `provider.answer(question, passages, doc_title)`. The Ollama, Claude, and keyword-matching providers all implement that same method, and the active one is chosen from a table based on configuration. When I switched from Claude to a free local model, I only had to add one class and one table entry; none of the routes changed. This helped me understand the idea of portability layers that we covered.
+
+**Local and hosted models have real tradeoffs you need to think about.** Running Llama 3.2 locally through Ollama is free, needs no account or API key, and keeps documents on my own machine. However, it runs on the CPU, so answers can take up to a minute. It also needs a lot of disk space and memory, and its answers are less polished than a hosted model like Claude. A hosted API is faster and more accurate but costs money. This isn't really worth investing in for a class project, but I could see how if you were making somethign for a small business that has a tight budget, it would be a tough decision to make. 
+
+**REST design means thinking in resources, not actions.** Instead of a custom `/ask` endpoint, I modeled asking a question as creating a FAQ resource with `POST /api/docs/<id>/faqs`. A new answer returns `201 Created` with a `Location` header pointing to the new entry. If the same question was already answered, the API returns `200 OK` with the saved entry instead of creating a duplicate. Choosing status codes carefully made the API's behavior clear to the frontend without extra flags.
 
 ## Main technical challenges and how I solved them
 
-> - **Long documents vs. what to send the AI:** split documents into sections and send only the most relevant ones.
-> - **A slow local model:** longer timeouts, a loading message that sets expectations, and caching repeated questions so the model only runs once per question.
-> - **The AI making things up:** a strict prompt plus a `NOT_IN_DOC` sentinel, and showing sources so users can verify.
-> - **Flask starting before MongoDB was ready:** a Compose `healthcheck` with `depends_on: condition: service_healthy`.
-> - **Testing code that calls a paid API:** dependency injection with fake providers and repositories.
-> - **XSS from user-supplied documents:** the frontend only inserts text via `textContent`, never `innerHTML`.
+**Deciding what to send to the AI.** Sending a whole document with every question would be slow, especially for a small local model with a limited context window. To fix this, the app splits each document into sections of about 700 characters when it's saved. When a question comes in, it ranks the sections by keyword relevance and sends only the top four to the model. The same ranking is reused to show the user which passages the answer came from.
+
+**A slow local model.** Because the local model can take up to a minute per answer, I raised the request timeout so slow answers wouldn't count as failures. I also added a loading message telling users that a local model can be slow, and disabled the input while a request is running so it can't be submitted twice. To avoid running the model more than needed, the app normalizes each question (ignoring capitalization and punctuation) and returns the saved answer if the same question was already asked.
+
+**Keeping the AI from making things up.** Small models in particular tend to invent plausible sounding answers. The prompt tells the model to answer only from the provided passages and to reply with the exact word `NOT_IN_DOC` when the answer isn't there, and the app shows "The document doesn't cover this question" in that case. Because small models sometimes wrap that word in extra text, the code checks whether the reply contains it rather than requiring an exact match. Every answer also shows its source passages with the question's keywords highlighted, so users can check the answer themselves.
+
+**Docker Desktop crashing during the build.** The first time I built the project with the Ollama service, Docker Desktop crashed with a `SIGBUS` error in containerd. This turned out to be a disk space problem: the Ollama image and the model download add up to several GB, and Docker's virtual disk ran out of room. I freed space with `docker system prune` and checked Docker's disk limit in its settings. I also learned to run `docker compose up --no-deps db web` to test the rest of the app without starting Ollama.
+
+**Tests that started the server instead of running.** When I first tried to run the tests in Docker, the command started the Flask development server and appeared to hang. The container's entrypoint was still launching `app.py`, so the `pytest` command was being passed to the app as arguments instead of running on its own. I fixed it by overriding the entrypoint with `--entrypoint pytest` and by making sure the Dockerfile uses only `CMD ["python", "-u", "app.py"]`, which lets other commands replace it.
+
+**Making sure Flask didn't start before MongoDB was ready.** In Docker Compose, a plain `depends_on` only waits for the database container to start, not for MongoDB to accept connections. To avoid connection errors on startup, I added a `healthcheck` to the database service that pings MongoDB, and set the web service to wait for `condition: service_healthy`.
