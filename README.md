@@ -1,7 +1,9 @@
 # FAQ Builder
 
 **Github:** `https://github.com/Greebled/CS-322-AI-MVP.git`
+
 **Video demo:** https://uoregon.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=b04dcc7b-dedb-4c1c-8c76-b512003c1184
+
 **Author:** Jasper Riggs
 
 Paste a product document, ask questions in plain English, and get answers grounded in that document. The source passages are highlighted, and every answer is saved as an editable FAQ entry in MongoDB.
